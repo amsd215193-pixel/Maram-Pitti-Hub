@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jhapsa vs Sallu</title>
+<meta name="claude:search" content="A two-character fighting game, Jhapsa against Sallu. Pick your fighter and battle the other as a bot, or play two people on one keyboard. Best of three rounds.">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#2b1b4a;color:#fff4dc;font:600 15px Nunito,sans-serif;text-align:center}
+main{max-width:860px;margin:auto;padding:12px}
+h1{font:400 clamp(26px,7vw,48px) Bungee,Impact,sans-serif;margin:6px 0;color:#ffc43d}
+canvas{width:100%;border:4px solid #ffc43d;border-radius:8px;display:block}
+button{font:800 15px Nunito,sans-serif;border:0;border-radius:8px;padding:11px 16px;margin:4px;background:#fff4dc;color:#2b1b4a;cursor:pointer;touch-action:none;user-select:none}
+button:focus-visible{outline:3px solid #ff5d73}
+.j{background:#2ec4b6}.s{background:#ff5d73}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Jhapsa vs Sallu</h1>
+<div id="menu">
+<p>Choose your fighter. The other one becomes the bot.</p>
+<button class="j" data-p="0">Play as Jhapsa</button><button class="s" data-p="1">Play as Sallu</button>
+<p><button id="two">2 players: off</button> <button id="lvl">Bot: normal</button></p>
+</div>
+<div id="pause" hidden>
+<p>Match paused</p>
+<button id="resume">Resume</button><button id="quit">Quit match</button>
+</div>
+<div id="online"><p>Play online with a friend</p>
+<button id="h0">Host as Jhapsa</button><button id="h1">Host as Sallu</button>
+<p><input id="code" maxlength="4" placeholder="Code" size="6" aria-label="Game code"> <button id="join">Join game</button></p></div>
+<p id="net" role="status"></p>
+<canvas id="c" width="800" height="400" aria-label="Fighting arena"></canvas>
+<div id="pad" hidden>
+<button data-k="a">◀</button><button data-k="d">▶</button><button data-k="w">Jump</button><button data-k="s">Block</button><button data-k="f">Punch</button><button data-k="g">Kick</button><button data-k="h">Special</button><button id="pbtn">Pause</button>
+</div>
+<p>Player 1: A/D move, W jump, S block, F punch, G kick, H special, P or Esc pause<br>Player 2: arrow keys move, jump and block, K punch, L kick, ; special</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),x=$('c').getContext('2d'),keys={};
+const maps=[['a','d','w','s','f','g','h'],['arrowleft','arrowright','arrowup','arrowdown','k','l',';']];
+const DMG=25,CHARGE=420;let sp=null;
+let two=false,lvl=1,F,me=0,state='idle',msg='Pick a fighter',wait=0,round=1;
+const make=(i,px)=>({i,name:['Jhapsa','Sallu'][i],col:['#2ec4b6','#ff5d73'][i],x:px,y:0,vy:0,hp:100,dir:1,atk:null,t:0,hurt:0,block:false,wins:0,ai:0,plan:{},cd:CHARGE});
+F=[make(0,200),make(1,600)];
+function reset(){F.forEach((f,n)=>Object.assign(f,{x:n?600:200,y:0,vy:0,hp:100,atk:null,hurt:0,block:false,plan:{},cd:CHARGE}));msg='Round '+round;wait=70;state='ready'}
+function start(p){me=p;F=[make(0,200),make(1,600)];round=1;$('menu').hidden=true;$('pad').hidden=false;reset()}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{b.blur();start(+b.dataset.p)});
+$('two').onclick=e=>{if(role)return;two=!two;e.target.textContent='2 players: '+(two?'on':'off')};
+$('lvl').onclick=e=>{lvl=(lvl+1)%3;e.target.textContent='Bot: '+['easy','normal','hard'][lvl]};
+onkeydown=e=>{const k=e.key.toLowerCase();if(k.startsWith('arrow'))e.preventDefault();keys[k]=true};
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+onblur=()=>Object.keys(keys).forEach(k=>keys[k]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false});
+function input(f){const m=maps[f===F[me]?0:1];return{l:keys[m[0]],r:keys[m[1]],j:keys[m[2]],b:keys[m[3]],p:keys[m[4]],k:keys[m[5]],s:keys[m[6]]}}
+function bot(f,o){
+ if(--f.ai<=0){f.ai=[28,16,9][lvl];const d=Math.abs(o.x-f.x),r=Math.random(),s=[.25,.5,.75][lvl],p={};
+  if(d>105){p[o.x>f.x?'r':'l']=1;p.j=r<.08}
+  else if(o.atk&&r<s)p.b=1;
+  else if(r<s)p[r<s/2?'k':'p']=1;
+  else if(r>.85)p[o.x>f.x?'l':'r']=1;
+  f.plan=p}
+ return{...f.plan,s:!f.cd&&Math.random()<[.006,.015,.04][lvl]}}
+function step(f,o,c){
+ f.dir=o.x>f.x?1:-1;
+ if(f.hurt>0)f.hurt--;
+ f.block=!!c.b&&!f.y&&!f.atk;
+ if(!f.block&&!f.hurt){if(c.l)f.x-=4.5;if(c.r)f.x+=4.5;if(c.j&&!f.y)f.vy=13}
+ f.y+=f.vy;f.vy-=.75;if(f.y<=0){f.y=0;f.vy=0}
+ f.x=Math.max(35,Math.min(765,f.x));
+ if(!f.atk&&!f.block&&!f.hurt&&(c.p||c.k)){f.atk=c.k?'k':'p';f.t=0}
+ if(f.atk){f.t++;const k=f.atk==='k';
+  if(f.t===(k?12:7)){const d=(o.x-f.x)*f.dir;
+   if(d<(k?108:88)&&Math.abs(o.y-f.y)<70){const guard=o.block;o.hp=Math.max(0,o.hp-(guard?2:k?11:7));o.x+=f.dir*(guard?10:25);if(!guard){o.hurt=12;o.atk=null}}}
+  if(f.t>(k?28:18))f.atk=null}}
+let paused=false;
+function setPause(v){paused=v;$('pause').hidden=!v;Object.keys(keys).forEach(k=>keys[k]=false);if(v)$('resume').focus();else document.activeElement.blur()}
+$('pbtn').onclick=()=>setPause(!paused);
+$('resume').onclick=()=>setPause(false);
+$('quit').onclick=()=>{if(role)return endNet('You left the online game.');setPause(false);state='idle';msg='Pick a fighter';F=[make(0,200),make(1,600)];$('menu').hidden=false;$('pad').hidden=true};
+addEventListener('keydown',e=>{if((e.key==='Escape'||e.key.toLowerCase()==='p')&&!e.repeat&&!$('pad').hidden)setPause(!paused)});
+function update(){
+ if(role==='guest'||paused)return;
+ if(state==='special'){const a=F[sp.i],o=F[1-sp.i];sp.t++;
+  if(sp.t>90&&sp.t<=114){a.x+=(o.x-a.dir*48-a.x)/(115-sp.t);a.y*=.8;o.y*=.8}
+  if(sp.t===114){o.hp=Math.max(0,o.hp-DMG);o.hurt=20;o.atk=null;o.x=Math.max(35,Math.min(765,o.x+a.dir*40));msg=(a.i?'WHOOSH!':'CHOMP!')+' -'+DMG}
+  if(sp.t>=145){state='fight';msg='';a.y=o.y=0}
+  return}
+ if(state==='ready'){if(--wait<=0){state='fight';msg=''}else if(wait<30)msg='Fight!';return}
+ if(state==='over'){if(--wait<=0){round++;reset()}return}
+ if(state!=='fight')return;
+ const c=F.map((f,i)=>i===me?input(f):role==='host'?remote:two?input(f):bot(f,F[1-i]));
+ F.forEach(f=>f.cd&&f.cd--);
+ const u=F.findIndex((f,i)=>c[i].s&&!f.cd);
+ if(u>=0&&F[0].hp&&F[1].hp){const a=F[u];a.cd=CHARGE;a.atk=null;a.block=false;a.hurt=0;a.dir=F[1-u].x>a.x?1:-1;sp={i:u,t:0};state='special';return}
+ F.forEach((f,i)=>step(f,F[1-i],c[i]));
+ const [a,b]=F;
+ if(a.hp&&b.hp)return;
+ if(a.hp===b.hp){msg='Double knockout!';state='over';wait=120;return}
+ const w=a.hp?a:b;w.wins++;
+ if(w.wins===2){msg=w.name+' wins the match!';state='done';$('menu').hidden=false;$('pad').hidden=true}
+ else{msg=w.name+' takes the round';state='over';wait=120}}
+function line(c,w,...p){x.strokeStyle=c;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.stroke()}
+function dot(c,a,b,r){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+function limb(c,w,a,b,d){line('#0006',w+3,a,b);line('#0006',w*.7+3,b,d);line(c,w,a,b);line(c,w*.7,b,d)}
+function shape(c,p){x.fillStyle=c;x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill()}
+function oval(c,a,b,rx,ry,r=0){x.fillStyle=c;x.beginPath();x.ellipse(a,b,rx,ry,r,0,7);x.fill()}
+function draw(f){
+ oval('#0005',f.x,343,42-f.y/8,8);
+ x.save();x.translate(f.x,340-f.y);x.scale(f.dir,1);
+ const skin=f.hurt?'#ffd9cc':f.i?'#c68a62':'#a86f4a',shade=f.i?'#a56d4b':'#8a5738',kick=f.atk==='k'&&f.t>7&&f.t<20,punch=f.atk==='p'&&f.t>3&&f.t<14;
+ const s=f.y?14:Math.sin(f.x/14)*9,hair=f.i?'#2b1510':'#0f0b0a';
+ const shirt=x.createLinearGradient(-20,0,22,0);shirt.addColorStop(0,f.i?'#7d1930':'#0c4f55');shirt.addColorStop(1,f.i?'#e0455f':'#22a093');
+ const shoe=(a,b)=>oval('#161214',a+6,b-4,13,6);
+ limb(shade,11,[-4,-108],[-20,-92],[2,-86]);
+ limb('#1b2233',21,[-6,-70],[-16-s/2,-37],[-23-s,-6]);shoe(-23-s,0);
+ if(kick){limb('#2a344d',21,[5,-70],[40,-66],[78,-72]);oval('#161214',86,-74,8,13)}
+ else{limb('#2a344d',21,[6,-70],[18+s/2,-39],[21+s,-6]);shoe(21+s,0)}
+ if(f.i){x.strokeStyle=hair;x.lineWidth=13;x.beginPath();x.moveTo(-8,-158);x.quadraticCurveTo(-36,-150,-28-s/2,-104);x.stroke()}
+ shape(shirt,f.i?[[-15,-126],[13,-126],[18,-108],[10,-92],[17,-66],[-16,-66],[-9,-92],[-17,-108]]:[[-22,-126],[19,-126],[23,-110],[14,-66],[-14,-66],[-19,-105]]);
+ line('#2a1c14',7,[-13,-69],[13,-69]);
+ line(shade,11,[0,-128],[2,-138]);
+ oval(skin,3,-148,13,16);oval(skin,15,-146,3,4);oval(shade,-4,-147,3,5);
+ oval(hair,-1,-159,16,9,-.15);oval(hair,-9,-150,7,13);
+ oval('#fff',10,-151,3,2);dot('#20120c',11,-151,1.6);line(hair,2,[6,-156],[15,-155]);
+ line('#6e2b2b',2,[9,-139],[14,-140]);
+ if(!f.i){oval('#3a1512',11.5,-138,6,2.5);const t=x.createLinearGradient(0,-139,0,-131);t.addColorStop(0,'#cdbb94');t.addColorStop(.4,'#f3ead3');t.addColorStop(1,'#fffaf0');x.fillStyle=t;x.strokeStyle='#8a6a50';x.lineWidth=.6;[8.6,12].forEach(a=>{x.beginPath();x.moveTo(a,-139);x.lineTo(a+3.3,-139);x.lineTo(a+3.3,-133);x.quadraticCurveTo(a+3.2,-131.3,a+1.7,-131.3);x.quadraticCurveTo(a,-131.3,a,-133);x.closePath();x.fill();x.stroke()});line('#8d4a40',2,[7.5,-139],[11.5,-140],[16.5,-139]);line(hair,2.5,[7,-142],[12,-143],[17,-141])}else dot('#ffc43d',-4,-141,2);
+ const arm=f.block?[[4,-116],[27,-103],[25,-143]]:punch?[[6,-118],[38,-118],[73,-120]]:[[6,-116],[15,-92],[35,-113]];
+ limb(skin,13,...arm);line(shirt,17,arm[0],[(arm[0][0]+arm[1][0])/2,(arm[0][1]+arm[1][1])/2]);
+ oval(skin,...arm[2],7,7);
+ x.restore()}
+const bg=document.createElement('canvas');bg.width=800;bg.height=400;
+(()=>{const b=bg.getContext('2d'),R=Math.random,fill=(c,a,d,w,h)=>{b.fillStyle=c;b.fillRect(a,d,w,h)},grad=(y,h,...c)=>{const g=b.createLinearGradient(0,y,0,y+h);c.forEach((v,i)=>g.addColorStop(i/(c.length-1),v));return g},circ=(c,a,d,r)=>{b.fillStyle=c;b.beginPath();b.arc(a,d,r,0,7);b.fill()};
+ fill(grad(0,300,'#2c3e6b','#8a6f9e','#f2a476','#ffd9a0'),0,0,800,340);
+ const sun=b.createRadialGradient(560,215,8,560,215,150);sun.addColorStop(0,'#fff6d5');sun.addColorStop(.18,'#ffd98ccc');sun.addColorStop(1,'#ffd98c00');fill(sun,0,0,800,340);
+ for(let i=0;i<60;i++){b.fillStyle='#ffe3d01c';b.beginPath();b.ellipse(120+(i%3)*260+R()*130,50+(i%3)*28+R()*16,25+R()*40,6+R()*7,0,0,7);b.fill()}
+ [['#8d7a9e',190,55],['#655a7e',235,40],['#423f5c',270,28]].forEach(([c,y,a])=>{b.fillStyle=c;b.beginPath();b.moveTo(0,340);let h=y;for(let i=0;i<=800;i+=20){h+=(R()-.5)*a*.7+(y-h)*.25;b.lineTo(i,h)}b.lineTo(800,340);b.fill()});
+ for(let i=0;i<420;i++){const a=R()*800;circ(R()<.5?'#1f3a2e':'#2b4a35',a,305+R()*30-(a<150||a>650?22:0),6+R()*13)}
+ fill(grad(325,75,'#b08660','#5c3f30'),0,325,800,75);
+ for(let i=0;i<1400;i++){const d=R();fill(R()<.5?'#0002':'#ffe0b533',R()*800,327+d*73,1+d*4,1+d*2)}
+})();
+function cutscene(){
+ const f=F[sp.i],t=sp.t,c={...f,x:0,y:0,dir:1,atk:null,block:false,hurt:0};
+ x.fillStyle=f.i?'#3b0a1c':'#062f33';x.fillRect(0,0,800,400);
+ for(let n=0;n<26;n++){const y=(n*67)%400,a=1000-(t*(24+n%5*7)+n*131)%1200;line('#ffffff44',2+n%3,[a,y],[a+120,y])}
+ x.save();
+ if(f.i){x.translate(Math.min(400,t*9),340);x.scale(1.8,1.8);x.translate(0,-340);
+  [3,2,1,0].forEach(n=>{x.save();x.globalAlpha=1-n*.27;x.translate(-n*45-t*11,0);draw({...c,x:t*11});x.restore()})}
+ else{const z=4+Math.min(t,60)/30;x.translate(400,200+(t>60?Math.sin(t)*5:0));x.scale(z,z);x.translate(-9,-199);draw(c)}
+ x.restore();
+ x.fillStyle='#000';x.fillRect(0,0,800,48);x.fillRect(0,330,800,70);
+ x.textAlign='center';x.font='38px Bungee,sans-serif';x.fillStyle='#ffc43d';x.fillText(f.i?'Lightning Rush!':'Rabbit Bite!',400,378)}
+function render(){
+ if(state==='special'&&sp.t<=90)return cutscene();
+ x.drawImage(bg,0,0);
+ F.forEach(draw);
+ F.forEach((f,i)=>{const l=i?460:20;x.fillStyle='#1d1233';x.fillRect(l,20,320,22);x.fillStyle=f.col;const w=316*f.hp/100;x.fillRect(i?l+318-w:l+2,22,w,18);
+  x.fillStyle='#fff';x.font='18px Bungee,sans-serif';x.textAlign=i?'right':'left';x.fillText(f.name+(role?(i===me?' (you)':' (friend)'):two?'':i===me?' (you)':' (bot)')+' '+'★'.repeat(f.wins),i?780:20,66)});
+ x.textAlign='center';x.font='36px Bungee,sans-serif';x.lineWidth=6;x.strokeStyle='#1d1233';x.strokeText(msg,400,140);x.fillStyle='#ffc43d';x.fillText(msg,400,140);
+ F.forEach((f,i)=>{const l=i?620:20;x.fillStyle='#1d1233';x.fillRect(l,76,160,9);x.fillStyle=f.cd?'#aaa':'#ffc43d';x.fillRect(l+1,77,158*(1-f.cd/CHARGE),7)})}
+let peer=null,conn=null,role=null,remote={},tick=0;
+const say=t=>$('net').textContent=t;
+function endNet(text){const p=peer;peer=conn=role=null;remote={};if(p)p.destroy();two=false;$('two').textContent='2 players: off';setPause(false);state='idle';msg='Pick a fighter';F=[make(0,200),make(1,600)];$('menu').hidden=$('online').hidden=false;$('pad').hidden=true;say(text||'')}
+function newPeer(id){if(!window.Peer){say('Online play could not load.');return}
+ endNet('Connecting...');peer=id?new Peer(id):new Peer();
+ peer.on('error',e=>endNet(e.type==='peer-unavailable'?'No game found with that code.':'Could not connect. Online play needs the game hosted on your own website.'));return peer}
+function link(c,onOpen){conn=c;
+ c.on('open',onOpen);
+ c.on('close',()=>{if(conn===c)endNet('Your friend left.')});
+ c.on('data',d=>{if(role==='host'){remote=d;return}
+  F=d.F;state=d.state;sp=d.sp;me=1-d.me;msg=d.paused?'Paused':d.msg;$('menu').hidden=$('online').hidden=true;$('pad').hidden=false})}
+function host(pick){const code=Math.random().toString(36).slice(2,6).toUpperCase(),p=newPeer('jvs-game-'+code);if(!p)return;
+ p.on('open',()=>say('Your code: '+code+'. Send it to your friend and keep this screen open.'));
+ p.on('connection',c=>{if(conn){c.close();return}link(c,()=>{role='host';two=true;$('online').hidden=true;say('Friend connected.');start(pick)})})}
+$('h0').onclick=()=>host(0);$('h1').onclick=()=>host(1);
+$('join').onclick=()=>{const code=$('code').value.trim().toUpperCase();if(!code)return say('Type the code first.');const p=newPeer();if(!p)return;
+ p.on('open',()=>link(p.connect('jvs-game-'+code),()=>{role='guest';document.activeElement.blur();say('Connected.')}))};
+function sync(){if(!conn||!conn.open||++tick%2)return;
+ if(role==='host')conn.send({F,state,sp,msg,me,paused});else if(role==='guest')conn.send(input(F[me]))}
+let last=0,acc=0;
+function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>16.6){update();acc-=16.6}sync();render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
