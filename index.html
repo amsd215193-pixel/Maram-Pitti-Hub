@@ -537,7 +537,7 @@ function drawHead(c,ch,o){
     path(c,'M-90,-5 C-116,-100 -60,-145 5,-142 C75,-140 100,-100 90,-55 C65,-90 20,-90 -28,-86 '+sideburn,C.hair);
     for(let i=0;i<70;i++){ const a=Math.PI+(i%24)/23*Math.PI*.92+.05, r=1-Math.floor(i/24)*.13; ell(c,-2+Math.cos(a)*91*r,-62+Math.sin(a)*76*r,9,9,i%3?C.hair:'#33231c'); }
   } else if(C.style==='flat'){
-    path(c,'M-90,-5 L-96,-150 L72,-162 L90,-55 C60,-88 20,-86 -28,-84 '+sideburn,g);
+    path(c,'M-88,-20 C-100,-105 -55,-139 2,-139 C62,-140 97,-104 90,-58 C68,-92 20,-96 -28,-90 '+sideburn,g);
   } else if(C.style==='mohawk'){
     path(c,'M-70,-80 L-92,-150 L-45,-132 L-48,-190 L-8,-145 L14,-196 L30,-140 L70,-170 L60,-112 C30,-125 -20,-125 -70,-80Z',C.hair);
   } else {
@@ -802,12 +802,9 @@ function render(){
     }
     drawDiscs(); drawFx(); drawHUD();
     if(G.cut && G.cut.t<cutLen(G.f[G.cut.who].char)) drawCutscene();
-  } else {       // menu scene: the two fighters face off
-    drawFighter(newFighterCache[0]); drawFighter(newFighterCache[1]);
   }
   ctx.restore();
 }
-const newFighterCache=[newFighter(0,190,1), newFighter(1,1090,-1)];
 
 /* ---------------- screens and flow ---------------- */
 function show(id){
@@ -864,6 +861,7 @@ function hostRoom(){
   const code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
   const me=new Peer(PREFIX+code, window.PEER_OPTS); peer=me;
   me.on('open',()=>{ if(peer!==me) return; $('#code').textContent=code; status.textContent='On the other device, open this game, choose "Join room" and type this code.'; });
+  setTimeout(()=>{ if(peer===me && !me.open) status.textContent='Cannot reach the connection service, so there is no code yet. Open the game from your GitHub link (not the chat preview), or try another network.'; },10000);
   me.on('connection',c=>{
     if(peer!==me) return;
     if(conn){ c.on('open',()=>c.close()); return; }
