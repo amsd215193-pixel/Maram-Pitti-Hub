@@ -116,7 +116,7 @@ input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 'use strict';
-const W = 1280, H = 720, GROUND = 610, SPECIAL_DMG = 28;   // both specials use this one number
+const W = 1280, H = 720, GROUND = 610, SPECIAL_DMG = 20;   // both specials use this one number
 const CUT = 150, STRIKE = 84, HIT_AT = 62;                 // frames at 60 fps
 const $ = s => document.querySelector(s);
 const cv = $('#game'), ctx = cv.getContext('2d');
@@ -167,7 +167,7 @@ let myChar = 0, difficulty = 1;
 let fx = [], shake = 0, lastEv = 0, clock = 0;
 
 function newFighter(char, x, face){
-  return {char, x, y:0, vx:0, vy:0, face, hp:100, en:40, st:'idle', t:0, hitDone:false, seen:{j:0,p:0,k:0,s:0}};
+  return {char, x, y:0, vx:0, vy:0, face, hp:100, en:0, st:'idle', t:0, hitDone:false, seen:{j:0,p:0,k:0,s:0}};
 }
 // side 0 = local player / host, side 1 = bot / guest
 function newMatch(c0,c1){
@@ -178,7 +178,7 @@ function newMatch(c0,c1){
 }
 const matchOver=()=>Math.max(...G.wins)>=2;
 function nextRound(){
-  G.f=G.f.map((f,i)=>Object.assign(newFighter(f.char,i?910:370,i?-1:1),{en:f.en,seen:f.seen}));
+  G.f=G.f.map((f,i)=>Object.assign(newFighter(f.char,i?910:370,i?-1:1),{seen:f.seen}));
   G.round++; G.phase='intro'; G.pt=0; G.time=99*60; G.winner=-1; G.cut=null;
 }
 const blankInput = () => ({l:false,r:false,b:false,j:0,p:0,k:0,s:0});
@@ -464,8 +464,8 @@ function drawSD(c,x,y,w,h){     // a plain memory card, centred on x,y
   c.strokeStyle='#0a1238'; c.lineWidth=7; c.stroke(new Path2D('M-80,-90 Q-80,-105 -65,-105 L40,-105 L80,-65 L80,90 Q80,105 65,105 L-65,105 Q-80,105 -80,90Z'));
   c.fillStyle='#e8bd4a'; for(let i=0;i<6;i++) c.fillRect(-64+i*19,-92,11,36);
   c.fillStyle='#f2f4f8'; c.fillRect(-62,-28,124,104);
-  c.fillStyle='#12235f'; c.font='900 58px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('SD',0,8);
-  c.font='800 30px system-ui,sans-serif'; c.fillText('64 GB',0,52);
+  c.fillStyle='#12235f'; c.font='900 44px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('San Disk',0,4,114);
+  c.font='italic 900 40px system-ui,sans-serif'; c.fillText('Ultra',0,50,114);
   c.restore();
 }
 function drawFoxHead(c,o){
