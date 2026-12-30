@@ -143,21 +143,13 @@ const THROWS=[4,20,36,46];          // frames at which SD cards leave the hand
 
 /* ---------------- sound ---------------- */
 let ac = null, soundOn = true;
-/* spoken line: a recording named raju.mp3 next to the game, otherwise the device's Bengali voice */
+/* Raju Da's spoken line: put a recording named raju.mp3 next to the game */
 const clip=new Audio(); let clipOK=false, clipUnlocked=false;
 clip.preload='auto'; clip.oncanplaythrough=()=>clipOK=true; clip.src='raju.mp3';
-window.speechSynthesis?.getVoices();
-function speak(text){
-  if(!soundOn) return;
-  if(clipOK){ clip.muted=false; clip.currentTime=0; clip.play().catch(()=>{}); return; }
-  const sy=window.speechSynthesis; if(!sy) return;
-  const all=sy.getVoices(), bn=all.filter(v=>/^bn/i.test(v.lang));
-  if(all.length&&!bn.length) return;              // no Bengali voice on this device: subtitle only
-  const u=new SpeechSynthesisUtterance(text);
-  u.voice=bn.find(v=>/bashkar|pradeep|\bmale/i.test(v.name))||bn[0]||null; u.lang=u.voice?u.voice.lang:'bn-IN';
-  u.rate=1.15; u.pitch=.85; sy.cancel(); sy.speak(u);
+function speak(){          // plays only your own recording; no computer voice
+  if(soundOn&&clipOK){ clip.muted=false; clip.currentTime=0; clip.play().catch(()=>{}); }
 }
-function stopVoice(){ if(!clip.paused) clip.pause(); window.speechSynthesis?.cancel(); }
+function stopVoice(){ if(!clip.paused) clip.pause(); }
 function audioInit(){
   if(clipOK&&!clipUnlocked){ clipUnlocked=true; clip.muted=true; clip.play().then(()=>{ clip.pause(); clip.muted=false; }).catch(()=>{}); }
   try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); }catch(e){} }
@@ -713,7 +705,7 @@ function handleEvents(){
   for(const e of G.ev){
     if(e.n<=lastEv) continue; lastEv=e.n;
     if(SFX[e.type]) SFX[e.type]();
-    if(e.type==='special' && CHARS[e.extra]?.voice) speak(CHARS[e.extra].line.join(' '));
+    if(e.type==='special' && CHARS[e.extra]?.voice) speak();
     if(e.type==='hit'||e.type==='block'||e.type==='spark'){
       const col=e.type==='block'?'#9fd8ff':e.type==='spark'?'#8ff6ff':'#ffd27a';
       for(let i=0;i<14;i++){ const a=Math.random()*7, v=3+Math.random()*9; fx.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:18,col}); }
