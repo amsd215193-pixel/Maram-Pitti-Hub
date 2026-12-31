@@ -60,9 +60,25 @@ input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-
 
 <div class="screen" id="s-online">
   <h2>Online</h2>
-  <button data-go="host">Create Room</button>
-  <button data-go="join">Join Room</button>
+  <button data-go="private">Private Room</button>
+  <button data-go="public">Public Room</button>
   <button class="alt" data-go="menu">Back</button>
+</div>
+
+<div class="screen" id="s-private">
+  <h2>Private Room</h2>
+  <button data-go="host">Create Private Room</button>
+  <button data-go="join">Join Private Room</button>
+  <p>Only someone with your room code can join.</p>
+  <button class="alt" data-go="online">Back</button>
+</div>
+
+<div class="screen" id="s-public">
+  <h2>Public Room</h2>
+  <button data-go="phost">Create Public Room</button>
+  <button data-go="pjoin">Join Public Room</button>
+  <p>No code needed. Anyone playing this game can join.</p>
+  <button class="alt" data-go="online">Back</button>
 </div>
 
 <div class="screen" id="s-select">
@@ -78,7 +94,7 @@ input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-
 </div>
 
 <div class="screen" id="s-host">
-  <h2>Room code</h2>
+  <h2 id="hostTitle">Room code</h2>
   <div id="code">…</div>
   <p id="hostStatus">Creating room…</p>
   <button class="alt" data-go="menu">Cancel</button>
@@ -1028,7 +1044,7 @@ function askRematch(){
 
 /* ---------------- online (host runs the match, guest sends buttons) ---------------- */
 let peer=null, conn=null;
-const PREFIX='marampitti-';
+const PREFIX='marampitti-', PUBLIC=PREFIX+'pub-', SLOTS=8;   // public rooms are numbered slots
 function peerAvailable(el){
   if(window.Peer) return true;
   el.textContent='Online play could not load. Check the internet connection and reload the page.'; return false;
@@ -1058,60 +1074,102 @@ function choose(side,char){          // runs on the host only
 }
 function friendGone(){
   if(!peer) return;
-  message(G&&!matchOver()?'You win by forfeit! Your friend left the match.':'Your friend left.');
+  message(G&&!matchOver()?'You win by forfeit! Your opponent left the match.':'Your opponent left.');
 }
 addEventListener('pagehide',()=>{ if(conn&&conn.open) conn.send({t:'quit'}); });
-function hostRoom(){
-  mode='host'; show('s-host'); $('#code').textContent='…';
+function hostRoom(isPublic,slot=1){
+  mode='host'; show('s-host');
+  $('#hostTitle').textContent=isPublic?'Public room':'Private room code';
+  $('#code').style.display=isPublic?'none':''; $('#code').textContent='…';
   const status=$('#hostStatus'); status.textContent='Creating room…';
   if(!peerAvailable(status)) return;
   const code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
-  const me=new Peer(PREFIX+code, window.PEER_OPTS); peer=me;
-  me.on('open',()=>{ if(peer!==me) return; $('#code').textContent=code; status.textContent='On the other device, open this game, choose "Join room" and type this code.'; });
-  setTimeout(()=>{ if(peer===me && !me.open) status.textContent='Cannot reach the connection service, so there is no code yet. Open the game from your GitHub link (not the chat preview), or try another network.'; },10000);
+  const me=new Peer(isPublic?PUBLIC+slot:PREFIX+code, window.PEER_OPTS); peer=me;
+  me.on('open',()=>{
+    if(peer!==me) return;
+    $('#code').textContent=code;
+    status.textContent=isPublic?'Room is open. Waiting for someone to join…':'On the other device, choose "Join Private Room" and type this code.';
+  });
+  setTimeout(()=>{ if(peer===me && !me.open) status.textContent='Cannot reach the connection service. Open the game from your GitHub link (not the chat preview), or try another network.'; },10000);
   me.on('connection',c=>{
     if(peer!==me) return;
-    if(conn){ c.on('open',()=>c.close()); return; }
-    conn=c;
+    // a visitor only takes the seat by saying hello, so searching never blocks a room
+    c.on('close',()=>{ if(conn===c) friendGone(); });
     c.on('data',d=>{
+      if(peer!==me) return;
+      if(d.t==='knock') return c.send({t:conn?'busy':'free'});
+      if(d.t==='hello'){
+        if(!conn){ conn=c; lobby={picks:[null,null]}; sendLobby(); showLobby(); }
+        else if(conn!==c) c.send({t:'busy'});
+        return;
+      }
       if(conn!==c) return;
       if(d.t==='quit') return friendGone();
-      if(d.t==='hello' && !G && !lobby){ lobby={picks:[null,null]}; sendLobby(); showLobby(); return; }
       if(d.t==='pick') return choose(1,d.char);
       if(!G) return;
       if(d.t==='input') Object.assign(inputs[1],d.i);
       else if(d.t==='again' && G.phase==='end' && matchOver()) agreeRematch(1);
     });
-    c.on('close',()=>{ if(conn===c) friendGone(); });
   });
-  me.on('error',e=>{ if(peer===me && !(conn&&conn.open)) status.textContent='Could not create the room ('+e.type+'). Go back and try again.'; });
+  me.on('error',e=>{
+    if(peer!==me || (conn&&conn.open)) return;
+    if(isPublic && e.type==='unavailable-id'){
+      if(slot<SLOTS){ me.destroy(); return hostRoom(true,slot+1); }
+      status.textContent='All public rooms are in use. Try "Join Public Room" instead.';
+    } else status.textContent='Could not create the room ('+e.type+'). Go back and try again.';
+  });
 }
 
+function findRoom(ids,status,text){
+  if(peer) peer.destroy();
+  mode='guest'; conn=null;
+  const me=new Peer(window.PEER_OPTS); peer=me;
+  let probes=[], missing=0, full=0;
+  const waiting=()=>peer===me && !G && !lobby;
+  const giveUp=()=>{ if(waiting() && !conn) status.textContent=full?text.full:text.none; };
+  me.on('open',()=>{
+    if(peer!==me) return;
+    probes=ids.map(id=>{
+      const c=me.connect(id,{serialization:'json',reliable:true});
+      c.on('open',()=>c.send({t:'knock'}));
+      c.on('data',d=>{
+        if(peer!==me) return;
+        if(d.t==='free'){ if(!conn){ conn=c; c.send({t:'hello'}); } return; }
+        if(d.t==='busy'){ full++; if(conn===c) conn=null; if(missing+full>=ids.length) giveUp(); return; }
+        if(conn!==c) return;
+        probes.forEach(x=>{ if(x!==c) x.close(); }); probes=[c];
+        if(d.t==='quit') return friendGone();
+        if(d.t==='lobby' && !G){ lobby={picks:d.picks}; showLobby(); return; }
+        if(d.t!=='state') return;
+        lobby=null;
+        if(!G || G.id!==d.G.id){ begin(d.G); myChar=d.G.f[1].char; c.send({t:'input',i:local}); }
+        else G=d.G;
+      });
+      c.on('close',()=>{ if(conn===c) friendGone(); });
+      return c;
+    });
+  });
+  me.on('error',e=>{
+    if(!waiting()) return;
+    if(e.type!=='peer-unavailable'){ status.textContent='Could not connect ('+e.type+').'; return; }
+    if(++missing+full>=ids.length) giveUp();
+  });
+  setTimeout(()=>{ if(waiting()) status.textContent=full?text.full:text.slow; },12000);
+}
 function joinRoom(){
   const status=$('#joinStatus'), code=$('#codeIn').value.trim().toUpperCase();
   if(code.length!==5){ status.textContent='The code has 5 characters.'; return; }
   if(!peerAvailable(status)) return;
-  if(peer) peer.destroy();
-  status.textContent='Connecting…'; mode='guest'; conn=null;
-  const me=new Peer(window.PEER_OPTS); peer=me;
-  const fail=why=>{ if(peer===me && !G && !lobby) status.textContent=why; };
-  me.on('open',()=>{
-    if(peer!==me) return;
-    const c=me.connect(PREFIX+code,{serialization:'json',reliable:true}); conn=c;
-    c.on('open',()=>c.send({t:'hello'}));
-    c.on('data',d=>{
-      if(conn!==c) return;
-      if(d.t==='quit') return friendGone();
-      if(d.t==='lobby' && !G){ lobby={picks:d.picks}; showLobby(); return; }
-      if(d.t!=='state') return;
-      lobby=null;
-      if(!G || G.id!==d.G.id){ begin(d.G); myChar=d.G.f[1].char; c.send({t:'input',i:local}); }
-      else G=d.G;
-    });
-    c.on('close',()=>{ if(conn===c) friendGone(); });
-  });
-  me.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code. Check it and try again.':'Could not connect ('+e.type+').'));
-  setTimeout(()=>fail('Still not connected. Put both devices on the same Wi-Fi and try again.'),15000);
+  status.textContent='Connecting…';
+  findRoom([PREFIX+code],status,{full:'That room is already full.',none:'No room with that code. Check it and try again.',slow:'Still not connected. Put both devices on the same Wi-Fi and try again.'});
+}
+function joinPublic(){
+  mode='guest'; show('s-host');
+  $('#hostTitle').textContent='Public room'; $('#code').style.display='none';
+  const status=$('#hostStatus'); status.textContent='Looking for an open room…';
+  if(!peerAvailable(status)) return;
+  const none='No open public room found. Go back and create one, or try again.';
+  findRoom(Array.from({length:SLOTS},(_,i)=>PUBLIC+(i+1)),status,{full:'All public rooms are full. Try again soon.',none,slow:none});
 }
 
 /* ---------------- input ---------------- */
@@ -1146,7 +1204,7 @@ let purpose='solo', firstPick=null;
 function fullscreen(toggle){
   const d=document, el=d.documentElement;
   try{
-    if(d.fullscreenElement){ if(toggle) d.exitFullscreen(); return; }
+    if(d.fullscreenElement||d.webkitFullscreenElement){ if(toggle) (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
     const r=(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el);
     r?.then?.(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
   }catch(e){}
@@ -1178,8 +1236,10 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   audioInit(); const go=b.dataset.go; b.blur(); firstPick=null;
   if(go==='menu'){ leave(); show('s-menu'); return; }
   fullscreen(false);
-  if(go==='online'){ show('s-online'); return; }
-  if(go==='host') return hostRoom();
+  if(go==='online'||go==='private'||go==='public'){ leave(); show('s-'+go); return; }
+  if(go==='host') return hostRoom(false);
+  if(go==='phost') return hostRoom(true);
+  if(go==='pjoin') return joinPublic();
   if(go==='join'){ $('#joinStatus').textContent="Type the code shown on your friend's screen."; return show('s-join'); }
   purpose=go; showSelect();
 });
@@ -1201,6 +1261,10 @@ $('#leaveBtn').onclick=e=>{          // two taps, so nobody quits by accident
 $('#quitBtn').onclick=$('#quitBtn2').onclick=()=>{ leave(); show('s-menu'); };
 $('#soundBtn').onclick=e=>{ soundOn=!soundOn; e.currentTarget.textContent='Sound: '+(soundOn?'On':'Off'); };
 $('#fsBtn').onclick=$('#fsBtn2').onclick=()=>{ audioInit(); fullscreen(true); };
+for(const ev of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(ev,()=>{
+  const full=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $('#fsBtn').textContent=$('#fsBtn2').textContent=full?'Windowed':'Fullscreen';
+});
 
 /* ---------------- main loop ---------------- */
 function resize(){
