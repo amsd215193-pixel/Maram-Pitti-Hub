@@ -31,6 +31,8 @@ button.sel{outline:3px solid #ffd54a}
 input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-spacing:6px;width:250px;padding:8px;border-radius:10px;border:2px solid #ffb27a;background:#15131d;color:#fff;user-select:text;-webkit-user-select:text}
 #code{font:900 46px monospace;letter-spacing:10px;color:#ffd54a;user-select:text;-webkit-user-select:text}
 #pauseBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;margin-left:-23px;width:46px;min-width:0;height:34px;padding:0;z-index:4;display:none}
+.card.sel{border-color:#ffd54a;box-shadow:0 0 14px #ffd54a}
+.card.taken{opacity:.35;filter:grayscale(1);pointer-events:none}
 #leaveBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-width:64px;height:34px;padding:0 10px;font-size:13px;z-index:4;display:none}
 #touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:10px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left));z-index:3;pointer-events:none}
 #touch.on{display:flex}
@@ -1002,7 +1004,7 @@ function leave(){
   if(conn){ try{ conn.send({t:'quit'}); }catch(e){} }
   const p=peer; peer=null; conn=null;
   if(p) setTimeout(()=>p.destroy(),150);   // give the goodbye time to leave
-  stopVoice(); G=null; mode='menu'; shownScreen=null; clearKeys();
+  stopVoice(); G=null; lobby=null; mode='menu'; shownScreen=null; clearKeys();
 }
 function message(text){ leave(); $('#msgText').textContent=text; show('s-msg'); }
 function setPaused(v){
@@ -1034,6 +1036,27 @@ function peerAvailable(el){
 }
 function sendState(){ if(conn&&conn.open&&G) conn.send({t:'state',G}); }
 
+let lobby=null;          // {picks:[host,guest]} while the two online players choose
+function showLobby(){
+  const me=mode==='guest'?1:0, mine=lobby.picks[me], theirs=lobby.picks[1-me];
+  $('#selectTitle').textContent='Choose your fighter';
+  $('#selectNote').textContent=(mine===null?'You: not chosen yet':'You: '+CHARS[mine].name)+'  ·  '+(theirs===null?'Friend: choosing…':'Friend: '+CHARS[theirs].name);
+  $('#diffRow').style.display='none'; markCards(mine,theirs); show('s-select');
+}
+function markCards(mine,theirs){
+  document.querySelectorAll('.card').forEach(c=>{ const i=+c.dataset.char; c.classList.toggle('sel',i===mine); c.classList.toggle('taken',i===theirs); });
+}
+function sendLobby(){ if(conn&&conn.open) conn.send({t:'lobby',picks:lobby.picks}); }
+function choose(side,char){          // runs on the host only
+  if(!lobby||!CHARS[char]) return;
+  if(lobby.picks[1-side]!==char) lobby.picks[side]=char;
+  const [a,b]=lobby.picks;
+  if(a!==null&&b!==null){
+    lobby=null; myChar=a; clearKeys();
+    Object.assign(inputs[0],local); Object.assign(inputs[1],blankInput());
+    begin(newMatch(a,b)); sendState();
+  } else { sendLobby(); showLobby(); }
+}
 function hostRoom(){
   mode='host'; show('s-host'); $('#code').textContent='…';
   const status=$('#hostStatus'); status.textContent='Creating room…';
@@ -1046,17 +1069,14 @@ function hostRoom(){
     if(peer!==me) return;
     if(conn){ c.on('open',()=>c.close()); return; }
     conn=c;
-    c.on('close',()=>{ if(conn===c && !G) conn=null; });
     c.on('data',d=>{
       if(conn!==c) return;
-      if(d.t==='hello' && !G){       // friend has arrived with their fighter
-        Object.assign(inputs[0],local); Object.assign(inputs[1],blankInput());
-        begin(newMatch(myChar, CHARS[d.char]?d.char:1)); sendState(); return;
-      }
+      if(d.t==='quit') return message('Your friend left the match.');
+      if(d.t==='hello' && !G && !lobby){ lobby={picks:[null,null]}; sendLobby(); showLobby(); return; }
+      if(d.t==='pick') return choose(1,d.char);
       if(!G) return;
       if(d.t==='input') Object.assign(inputs[1],d.i);
       else if(d.t==='again' && G.phase==='end' && matchOver()) agreeRematch(1);
-      else if(d.t==='quit') message('Your friend left the match.');
     });
     c.on('close',()=>{ if(conn===c) message('Connection to your friend was lost.'); });
   });
@@ -1070,15 +1090,17 @@ function joinRoom(){
   if(peer) peer.destroy();
   status.textContent='Connecting…'; mode='guest'; conn=null;
   const me=new Peer(window.PEER_OPTS); peer=me;
-  const fail=why=>{ if(peer===me && !G) status.textContent=why; };
+  const fail=why=>{ if(peer===me && !G && !lobby) status.textContent=why; };
   me.on('open',()=>{
     if(peer!==me) return;
     const c=me.connect(PREFIX+code,{serialization:'json',reliable:true}); conn=c;
-    c.on('open',()=>c.send({t:'hello',char:myChar}));
+    c.on('open',()=>c.send({t:'hello'}));
     c.on('data',d=>{
       if(conn!==c) return;
       if(d.t==='quit') return message('Your friend left the match.');
+      if(d.t==='lobby' && !G){ lobby={picks:d.picks}; showLobby(); return; }
       if(d.t!=='state') return;
+      lobby=null;
       if(!G || G.id!==d.G.id){ begin(d.G); myChar=d.G.f[1].char; c.send({t:'input',i:local}); }
       else G=d.G;
     });
@@ -1128,7 +1150,7 @@ function fullscreen(toggle){
 function showSelect(){
   const second=firstPick!==null;
   $('#selectTitle').textContent=purpose==='duo'?(second?'Player 2: choose':'Player 1: choose'):second?"Choose the bot's fighter":'Choose your fighter';
-  $('#selectNote').textContent='Every special attack does the same damage.';
+  $('#selectNote').textContent='Every special attack does the same damage.'; markCards(null,null);
   $('#diffRow').style.display=purpose==='solo'?'flex':'none';
   show('s-select');
 }
@@ -1141,8 +1163,7 @@ CHARS.forEach((C,i)=>{
   x.fillStyle=g; x.fillRect(0,0,220,220); x.translate(C.face==='fox'?94:112,C.tall?122:C.style==='mohawk'?128:112); x.scale(C.tall?.54:.6,C.tall?.7:.6); drawHead(x,i,{smile:true});
   card.onclick=()=>{
     audioInit();
-    if(purpose==='host'){ myChar=i; return hostRoom(); }
-    if(purpose==='join'){ myChar=i; show('s-join'); return; }
+    if(lobby){ if(mode==='host') choose(0,i); else conn.send({t:'pick',char:i}); return; }
     if(firstPick===null){ firstPick=i; return showSelect(); }
     myChar=firstPick; firstPick=null;
     mode=purpose; clearKeys(); Object.assign(inputs[0],local); Object.assign(inputs[1],mode==='duo'?local2:blankInput()); botWait=30;
@@ -1154,6 +1175,8 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   if(go==='menu'){ leave(); show('s-menu'); return; }
   fullscreen(false);
   if(go==='online'){ show('s-online'); return; }
+  if(go==='host') return hostRoom();
+  if(go==='join'){ $('#joinStatus').textContent="Type the code shown on your friend's screen."; return show('s-join'); }
   purpose=go; showSelect();
 });
 document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{
