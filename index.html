@@ -31,6 +31,7 @@ button.sel{outline:3px solid #ffd54a}
 input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-spacing:6px;width:250px;padding:8px;border-radius:10px;border:2px solid #ffb27a;background:#15131d;color:#fff;user-select:text;-webkit-user-select:text}
 #code{font:900 46px monospace;letter-spacing:10px;color:#ffd54a;user-select:text;-webkit-user-select:text}
 #pauseBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;margin-left:-23px;width:46px;min-width:0;height:34px;padding:0;z-index:4;display:none}
+#leaveBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-width:64px;height:34px;padding:0 10px;font-size:13px;z-index:4;display:none}
 #touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:10px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left));z-index:3;pointer-events:none}
 #touch.on{display:flex}
 .pad{display:grid;grid-template-columns:repeat(3,62px);gap:8px;pointer-events:auto}
@@ -43,6 +44,7 @@ input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-
 <body>
 <canvas id="game"></canvas>
 <button id="pauseBtn" class="alt" aria-label="Pause">❚❚</button>
+<button id="leaveBtn" class="alt">Quit</button>
 
 <div class="screen on" id="s-menu">
   <h1>MARAM-PITTI HUB</h1>
@@ -195,7 +197,7 @@ function newFighter(char, x, face){
 // side 0 = local player / host, side 1 = bot / guest
 function newMatch(c0,c1){
   const G0 = {f:[newFighter(c0,370,1), newFighter(c1,910,-1)], wins:[0,0], round:1,
-    phase:'intro', pt:0, time:99*60, cut:null, winner:-1, paused:false, ev:[], evN:0, id:Math.random()};
+    ready:[false,false], phase:'intro', pt:0, time:99*60, cut:null, winner:-1, paused:false, ev:[], evN:0, id:Math.random()};
   [0,1].forEach(i=>Object.assign(G0.f[i].seen, pick(inputs[i])));
   return G0;
 }
@@ -974,11 +976,17 @@ function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
   const playing=!id && !!G;
   $('#touch').classList.toggle('on',playing && matchMedia('(pointer:coarse)').matches);
-  $('#pauseBtn').style.display=playing?'block':'none';
+  const online=mode==='host'||mode==='guest';
+  $('#pauseBtn').style.display=playing&&!online?'block':'none';
+  $('#leaveBtn').style.display=playing&&online?'block':'none';
+  $('#leaveBtn').textContent='Quit';
 }
 let shownScreen=null;
 function syncScreens(){          // pause / result screens follow the match state
   if(!G) return;
+  const btn=$('#againBtn'), me=mode==='guest'?1:0, online=mode==='host'||mode==='guest';
+  const mine=online&&G.ready[me], theirs=online&&G.ready[1-me];
+  btn.textContent=mine?'Waiting for your friend…':theirs?'Accept rematch':'Rematch'; btn.disabled=mine;
   const want=G.paused?'s-pause':(G.phase==='end'&&matchOver()&&G.pt>150)?'s-over':null;
   if(want!==shownScreen){
     shownScreen=want; show(want);
@@ -998,14 +1006,23 @@ function leave(){
 }
 function message(text){ leave(); $('#msgText').textContent=text; show('s-msg'); }
 function setPaused(v){
-  if(!G || (v && G.phase==='end' && matchOver())) return;
+  if(!G || mode==='host' || mode==='guest' || (v && G.phase==='end' && matchOver())) return;
   clearKeys();
   if(mode==='guest') conn.send({t:'pause',v}); else G.paused=v;
 }
 function rematch(){
-  if(mode==='guest'){ conn.send({t:'again'}); return; }
   const n=newMatch(G.f[0].char,G.f[1].char); if(G.evN) n.evN=0; begin(n);
   if(mode==='host') sendState();
+}
+
+function agreeRematch(side){          // online: start only once both have said yes
+  G.ready[side]=true;
+  if(G.ready[0]&&G.ready[1]) rematch(); else sendState();
+}
+function askRematch(){
+  if(mode==='guest') conn.send({t:'again'});
+  else if(mode==='host') agreeRematch(0);
+  else rematch();
 }
 
 /* ---------------- online (host runs the match, guest sends buttons) ---------------- */
@@ -1038,8 +1055,7 @@ function hostRoom(){
       }
       if(!G) return;
       if(d.t==='input') Object.assign(inputs[1],d.i);
-      else if(d.t==='pause') G.paused=!!d.v && !(G.phase==='end'&&matchOver());
-      else if(d.t==='again' && G.phase==='end' && matchOver()) rematch();
+      else if(d.t==='again' && G.phase==='end' && matchOver()) agreeRematch(1);
       else if(d.t==='quit') message('Your friend left the match.');
     });
     c.on('close',()=>{ if(conn===c) message('Connection to your friend was lost.'); });
@@ -1147,7 +1163,14 @@ $('#joinBtn').onclick=()=>{ audioInit(); fullscreen(false); joinRoom(); };
 $('#pauseBtn').onclick=e=>{ e.currentTarget.blur(); setPaused(true); };
 $('#resumeBtn').onclick=e=>{ e.currentTarget.blur(); setPaused(false); };
 $('#restartBtn').onclick=e=>{ e.currentTarget.blur(); rematch(); };
-$('#againBtn').onclick=e=>{ e.currentTarget.blur(); rematch(); };
+$('#againBtn').onclick=e=>{ e.currentTarget.blur(); askRematch(); };
+let quitArmed=0;
+$('#leaveBtn').onclick=e=>{          // two taps, so nobody quits by accident
+  const b=e.currentTarget; b.blur();
+  if(Date.now()-quitArmed<3000){ leave(); show('s-menu'); return; }
+  quitArmed=Date.now(); b.textContent='Quit?';
+  setTimeout(()=>b.textContent='Quit',3000);
+};
 $('#quitBtn').onclick=$('#quitBtn2').onclick=()=>{ leave(); show('s-menu'); };
 $('#soundBtn').onclick=e=>{ soundOn=!soundOn; e.currentTarget.textContent='Sound: '+(soundOn?'On':'Off'); };
 $('#fsBtn').onclick=$('#fsBtn2').onclick=()=>{ audioInit(); fullscreen(true); };
