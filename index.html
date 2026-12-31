@@ -199,14 +199,14 @@ function newFighter(char, x, face){
 // side 0 = local player / host, side 1 = bot / guest
 function newMatch(c0,c1){
   const G0 = {f:[newFighter(c0,370,1), newFighter(c1,910,-1)], wins:[0,0], round:1,
-    ready:[false,false], phase:'intro', pt:0, time:99*60, cut:null, winner:-1, paused:false, ev:[], evN:0, id:Math.random()};
+    ready:[false,false], phase:'intro', pt:0, cut:null, winner:-1, paused:false, ev:[], evN:0, id:Math.random()};
   [0,1].forEach(i=>Object.assign(G0.f[i].seen, pick(inputs[i])));
   return G0;
 }
 const matchOver=()=>Math.max(...G.wins)>=2;
 function nextRound(){
   G.f=G.f.map((f,i)=>Object.assign(newFighter(f.char,i?910:370,i?-1:1),{seen:f.seen}));
-  G.round++; G.phase='intro'; G.pt=0; G.time=99*60; G.winner=-1; G.cut=null;
+  G.round++; G.phase='intro'; G.pt=0; G.winner=-1; G.cut=null;
 }
 const blankInput = () => ({l:false,r:false,b:false,j:0,p:0,k:0,s:0});
 const pick = i => ({j:i.j,p:i.p,k:i.k,s:i.s});
@@ -369,8 +369,7 @@ function step(){
     a.x=Math.max(70,Math.min(W-70,a.x-push)); b.x=Math.max(70,Math.min(W-70,b.x+push));
   }
   if(G.phase==='fight'){
-    G.time--;
-    if(a.hp<=0||b.hp<=0||G.time<=0){
+    if(a.hp<=0||b.hp<=0){
       G.phase='end'; G.pt=0;
       G.winner = a.hp===b.hp?-1:(a.hp>b.hp?0:1);
       if(G.winner>=0) G.wins[G.winner]++;
@@ -845,10 +844,9 @@ function drawHUD(){
     outlined(`${CHARS[f.char].name}  (${who})`,left?x:x+bw,108,26,'#fff',left?'left':'right');
     if(f.en>=100) outlined('SPECIAL READY',left?x:x+bw,138,20,'#ffd54a',left?'left':'right');
   });
-  outlined(String(Math.ceil(G.time/60)),W/2,100,40,'#fff');
   if(G.phase==='intro') outlined(G.pt<65?'ROUND '+G.round:'FIGHT!',W/2,290,110,'#ffd54a');
   if(G.phase==='end'){
-    outlined(G.time<=0?'TIME UP':'K.O.!',W/2,270,120,'#ff6a3d');
+    outlined('K.O.!',W/2,270,120,'#ff6a3d');
     if(G.pt>50) outlined(G.winner<0?'Draw, replaying':CHARS[G.f[G.winner].char].name+(matchOver()?' wins the match':' takes the round'),W/2,370,46,'#fff');
   }
 }
@@ -1057,6 +1055,11 @@ function choose(side,char){          // runs on the host only
     begin(newMatch(a,b)); sendState();
   } else { sendLobby(); showLobby(); }
 }
+function friendGone(){
+  if(!peer) return;
+  message(G&&!matchOver()?'You win by forfeit! Your friend left the match.':'Your friend left.');
+}
+addEventListener('pagehide',()=>{ if(conn&&conn.open) conn.send({t:'quit'}); });
 function hostRoom(){
   mode='host'; show('s-host'); $('#code').textContent='…';
   const status=$('#hostStatus'); status.textContent='Creating room…';
@@ -1071,14 +1074,14 @@ function hostRoom(){
     conn=c;
     c.on('data',d=>{
       if(conn!==c) return;
-      if(d.t==='quit') return message('Your friend left the match.');
+      if(d.t==='quit') return friendGone();
       if(d.t==='hello' && !G && !lobby){ lobby={picks:[null,null]}; sendLobby(); showLobby(); return; }
       if(d.t==='pick') return choose(1,d.char);
       if(!G) return;
       if(d.t==='input') Object.assign(inputs[1],d.i);
       else if(d.t==='again' && G.phase==='end' && matchOver()) agreeRematch(1);
     });
-    c.on('close',()=>{ if(conn===c) message('Connection to your friend was lost.'); });
+    c.on('close',()=>{ if(conn===c) friendGone(); });
   });
   me.on('error',e=>{ if(peer===me && !(conn&&conn.open)) status.textContent='Could not create the room ('+e.type+'). Go back and try again.'; });
 }
@@ -1097,14 +1100,14 @@ function joinRoom(){
     c.on('open',()=>c.send({t:'hello'}));
     c.on('data',d=>{
       if(conn!==c) return;
-      if(d.t==='quit') return message('Your friend left the match.');
+      if(d.t==='quit') return friendGone();
       if(d.t==='lobby' && !G){ lobby={picks:d.picks}; showLobby(); return; }
       if(d.t!=='state') return;
       lobby=null;
       if(!G || G.id!==d.G.id){ begin(d.G); myChar=d.G.f[1].char; c.send({t:'input',i:local}); }
       else G=d.G;
     });
-    c.on('close',()=>{ if(conn===c) message('Connection to your friend was lost.'); });
+    c.on('close',()=>{ if(conn===c) friendGone(); });
   });
   me.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code. Check it and try again.':'Could not connect ('+e.type+').'));
   setTimeout(()=>fail('Still not connected. Put both devices on the same Wi-Fi and try again.'),15000);
