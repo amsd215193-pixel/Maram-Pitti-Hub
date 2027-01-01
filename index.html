@@ -25,9 +25,9 @@ button.sel{outline:3px solid #ffd54a}
 .card canvas{width:100%;border-radius:8px}
 .card b{display:block;font-size:15px;margin-top:2px}
 .card small{opacity:.75;font-size:11px}
-#cards{display:grid;grid-template-columns:repeat(6,minmax(0,140px));gap:8px;justify-content:center;width:100%}
+#cards{display:grid;grid-template-columns:repeat(7,minmax(0,130px));gap:8px;justify-content:center;width:100%}
 @media (orientation:portrait){#cards{grid-template-columns:repeat(3,minmax(0,140px))}}
-@media (max-height:520px) and (orientation:landscape){#cards{grid-template-columns:repeat(6,minmax(0,100px))}.card{padding:4px}.card b{font-size:12px;overflow-wrap:anywhere}}
+@media (max-height:520px) and (orientation:landscape){#cards{grid-template-columns:repeat(7,minmax(0,90px))}.card{padding:4px}.card b{font-size:12px;overflow-wrap:anywhere}}
 input{font:800 28px monospace;text-align:center;text-transform:uppercase;letter-spacing:6px;width:250px;padding:8px;border-radius:10px;border:2px solid #ffb27a;background:#15131d;color:#fff;user-select:text;-webkit-user-select:text}
 #code{font:900 46px monospace;letter-spacing:10px;color:#ffd54a;user-select:text;-webkit-user-select:text}
 #pauseBtn{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;margin-left:-23px;width:46px;min-width:0;height:34px;padding:0;z-index:4;display:none}
@@ -166,12 +166,14 @@ const CHARS = [
   C_('SD Card','virus','VIRUS BLAST','Phone Virus',{voice:'sdcard.mp3',cut:300,split:100,face:'sd',top:'#2e3440',topD:'#12151b',shoe:'#1f4fbf',cg:['#070d33','#2845c4','#aebfff']}),
   C_('Lombu Mostan','manip','TOTAL MANIPULATION','Manipulation',{split:110,cut:330,voice:'lombu.mp3',tall:true,style:'flat',skin:'#a9714b',skinD:'#6d4228',top:'#5b2d82',topD:'#2b1240',stubble:true,cg:['#1d0933','#7a35b5','#e3b8ff']}),
   C_('Aozu','power','PURE STRENGTH','Pure Strength',{voice:'aozu.mp3',style:'mohawk',hair:'#c8321e',skin:'#c58a63',skinD:'#80503a',top:'#1d1d22',topD:'#08080a',pants:'#5a2320',pantsD:'#2a0e0c',marks:true,square:true,big:1.1,cg:['#2b0303','#a81010','#ff8a6b']}),
-  C_('🦊','fox','FOX MODE','Fox Mode',{voice:'fox.mp3',face:'fox',top:'#2f6b4a',topD:'#123524',skin:'#c7895c',skinD:'#86522f',cg:['#2b1403','#d9660f','#ffd9a0']}),
+  C_('🦊','fox','FOX MODE','Fox Mode',{voice:'fox.mp3',line:['আমি শৃগাল বংশের শ্রেষ্ঠ সম্রাট শ্রেয়ান শৃগাল'],cut:195,clip:3,face:'fox',top:'#2f6b4a',topD:'#123524',skin:'#c7895c',skinD:'#86522f',cg:['#2b1403','#d9660f','#ffd9a0']}),
   C_('ভাইপো','heart','HEART BREAK','Heartbreak',{style:'sidepart',hair:'#8a5a2b',skin:'#efc3a4',skinD:'#bb8266',top:'#eef0f4',topD:'#a8adba',pants:'#e6e8ee',pantsD:'#9da2b0',shoe:'#d9a98c',belt:'#111',line:['আরে বলছি তো তোর প্রতি ফিলিংস আসছে না,','তাও কেন বারবার জোর করছিস'],cut:390,split:240,clip:4,voice:'vaipo.mp3',cg:['#101820','#506a85','#ffffff']}),
   C_('খেলোয়াড় ছেলে','mind','MIND GAMES','Mind Games',{split:130,voice:'kheloyar.mp3',style:'crew',hair:'#4a2c17',skin:'#f0c6a8',skinD:'#bd856a',top:'#0f8a5f',topD:'#05432e',pants:'#20242c',pantsD:'#0c0e12',shoe:'#eeeeee',band:'#e53935',line:['আসবো নাকি?'],cut:360,cg:['#05261b','#149a6c','#b8ffd9']}),
   C_('Mr Overthinker','think','OVER THINKING','Overthink',{voice:'overthinker.mp3',style:'crew',skin:'#5a3826',skinD:'#321d11',top:'#4a5568',topD:'#222936',mustache:true,specs:true,cg:['#140b2e','#4d3a96','#d6ccff']}),
   C_('Raju Da','paratha','পরোটা ATTACK','Paratha Throw',{style:'receding',skin:'#ac744f',skinD:'#744a30',top:'#e9e4d6',topD:'#a8a18e',pants:'#2f5d7c',pantsD:'#143044',specs:true,line:['এক প্লেটে তিনটে পরোটা, আনলিমিটেড তরকারি,','একটা সেদ্ধ ডিম, এক টুকরো পেঁয়াজ,','একটা কাঁচালঙ্কা, ৩০ টাকা!'],cut:480,voice:'raju.mp3',cg:['#2e1503','#b96a14','#ffe3a0']}),
-  C_('নৈনিতালের নতুন আলু','knife','KNIFE STRIKE','Knife Stab',{voice:'alu.mp3',female:true,specs:true,hair:'#9a6230',skin:'#f4cdb4',skinD:'#c38e74',top:'#6b4bb5',topD:'#33215f',pants:'#2b3550',pantsD:'#121829',cg:['#230717','#a21f5e','#ffc2dd']})
+  C_('নৈনিতালের নতুন আলু','knife','KNIFE STRIKE','Knife Stab',{voice:'alu.mp3',female:true,specs:true,fat:1.3,hair:'#9a6230',skin:'#f4cdb4',skinD:'#c38e74',top:'#6b4bb5',topD:'#33215f',pants:'#2b3550',pantsD:'#121829',cg:['#230717','#a21f5e','#ffc2dd']}),
+  C_('মেলোচ্ছ','hair','HAIR SUFFOCATION','Hair Choke',{voice:'melochho.mp3',split:100,cut:310,hairy:true,style:'wild',hair:'#1c120c',skin:'#b07a52',skinD:'#74492f',top:'#7a3b22',topD:'#3c180c',pants:'#3a3228',pantsD:'#1b1610',cg:['#1a0f08','#6b4024','#f0c890']}),
+  C_('কাঁচাপিন্ডী','annoy','TOTAL DISTURBANCE','Disturb',{voice:'kachapindi.mp3',split:100,cut:320,style:'crew',skin:'#c58c60',skinD:'#86583a',top:'#e0b21e',topD:'#8a6a06',pants:'#2f4a7a',pantsD:'#152443',cg:['#201a02','#b8920a','#fff08a']})
 ];
 const cutLen=ch=>CHARS[ch].cut||CUT;
 const THOUGHTS=['যদি...?','কেন?','লোকে কী বলবে?','কী হবে?','???','হয়তো...'];
@@ -387,6 +389,15 @@ function stepSpecial(){
     toward(); f.x=lerp(c.from,clampX(o.x-f.face*105),ramp(0,20));
     if(s===24||s===37||s===50){ emit('slash',o.x,GROUND-200+(s-37)*3); setSt(o,'hit'); }
     if(s===HIT_AT) emit('slash',o.x,GROUND-175);
+  } else if(sp==='hair'){
+    toward();
+    if(s===6||s===24||s===42) emit('zip');
+  } else if(sp==='annoy'){
+    if(s<HIT_AT){
+      const n=Math.floor(s/14), side=n%2?-1:1;
+      f.x=clampX(o.x+side*105); f.face=o.x>=f.x?1:-1; f.y=-Math.abs(Math.sin(s*Math.PI/14))*70;
+      if(s%14===7) emit('spark',o.x,GROUND-240);
+    } else { f.y=0; toward(); }
   } else if(sp==='heart'||sp==='virus'||sp==='mind'){
     toward();
     if((sp==='heart'||sp==='mind')&&s===34) emit('crack');
@@ -578,12 +589,19 @@ function drawHead(c,ch,o){
   c.fillStyle=g; c.fillRect(female?-40:-52,40,female?62:86,95);   // neck
   g=c.createRadialGradient(35,-35,10,-5,0,150); g.addColorStop(0,C.skin); g.addColorStop(.65,C.skin); g.addColorStop(1,C.skinD);
   const jaw=open*34;
+  if(C.fat) c.scale(1+(C.fat-1)*.25,1);
   path(c, C.square
     ? `M-92,-30 C-92,-132 90,-136 92,-35 L94,30 L88,${80+jaw} L55,${112+jaw} L5,${114+jaw} L-55,${90+jaw*.5} L-82,35Z`
     : female
     ? `M-85,-30 C-85,-135 85,-135 88,-30 C92,5 84,35 68,${62+jaw*.6} C52,${92+jaw} 30,${105+jaw} 16,${103+jaw} C-25,${96+jaw} -70,60 -85,-30Z`
     : `M-90,-30 C-92,-135 90,-138 92,-35 C98,5 92,40 84,${68+jaw*.6} C74,${98+jaw} 50,${112+jaw} 24,${111+jaw} C-30,${104+jaw} -78,70 -90,-30Z`, g);
   if(C.stubble){ path(c,`M-60,40 C-30,75 0,62 30,66 C55,62 75,55 90,40 C88,${75+jaw} 65,${112+jaw} 24,${111+jaw} C-20,${106+jaw} -52,80 -60,40Z`,'rgba(35,20,15,.28)'); }
+  if(C.hairy){        // beard right down to the chest, hairy cheeks
+    path(c,`M-78,-12 C-100,40 -112,110 -82,150 L-96,185 L-52,180 L-48,232 L-10,205 L18,258 L40,212 L78,236 L80,188 L122,196 L106,150 C128,108 118,40 92,6 C80,40 66,30 40,32 C10,30 -30,36 -50,6Z`,C.hair);
+    c.strokeStyle='#4a3020'; c.lineWidth=2.5;
+    for(let i=0;i<60;i++){ const x=-70+(i*47)%165, y=55+(i*29)%130; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+8,y+14,x-2+(i%5)*3,y+30); c.stroke(); }
+    for(let i=0;i<26;i++){ const x=-72+(i*31)%150, y=2+(i*17)%34; c.beginPath(); c.moveTo(x,y); c.lineTo(x-3,y+9); c.stroke(); }
+  }
   ell(c,-52,5,19,28,C.skin,-.15); ell(c,-50,7,9,17,C.skinD,-.15);
   if(female) ell(c,-48,36,7,7,'#f5cb52');
   // eyes
@@ -602,6 +620,12 @@ function drawHead(c,ch,o){
   c.strokeStyle=lip; c.lineWidth=female?11:8; c.beginPath(); c.moveTo(10,my); c.quadraticCurveTo(45,my-9,80,my-4); c.stroke();
   if(open<=.05){ c.lineWidth=female?9:6; c.beginPath(); c.moveTo(18,my+9); c.quadraticCurveTo(46,my+(o.smile?26:17),72,my+6); c.stroke(); }
   if(C.mustache){ path(c,'M6,50 C14,32 40,30 47,40 C56,30 82,31 90,46 C74,44 60,50 47,47 C34,51 20,46 6,50Z',C.hair); }
+  if(C.hairy){
+    path(c,'M-34,86 C-14,52 16,28 45,42 C68,26 108,38 126,88 C104,66 86,66 70,62 C58,58 50,54 45,54 C36,58 22,60 8,64 C-10,68 -22,72 -34,86Z',C.hair);
+    c.strokeStyle=C.hair; c.lineCap='round'; c.lineWidth=7;
+    for(const ex of [10,65]) for(let i=-3;i<=3;i++){ c.beginPath(); c.moveTo(ex+i*7,-44+(o.fierce?i*1.5:0)); c.lineTo(ex+i*9,-58+Math.abs(i)*2); c.stroke(); }
+    c.lineWidth=2.5; for(let i=0;i<7;i++){ c.beginPath(); c.moveTo(-54+i*2,-4+i*3); c.lineTo(-74+i,-10+i*6); c.stroke(); }          // ear hair
+  }
   if(C.teeth){        // the two big rabbit teeth
     const g2=c.createLinearGradient(0,my,0,my+44); g2.addColorStop(0,'#e9dfc6'); g2.addColorStop(.3,'#fffdf4'); g2.addColorStop(1,'#f1ead6');
     for(const x of [28,49]){
@@ -628,6 +652,8 @@ function drawHead(c,ch,o){
     path(c,'M-89,-15 C-102,-100 -55,-134 2,-135 C60,-136 95,-102 90,-60 C68,-96 20,-99 -28,-93 '+sideburn,C.hair);
   } else if(C.style==='receding'){
     path(c,'M-89,-10 C-102,-95 -60,-128 -5,-131 C30,-132 50,-124 58,-112 C25,-116 -5,-108 -28,-86 '+sideburn,C.hair);
+  } else if(C.style==='wild'){
+    path(c,'M-80,20 L-120,40 L-104,-4 L-132,-24 L-106,-52 L-126,-92 L-90,-94 L-92,-142 L-52,-128 L-36,-172 L-6,-136 L30,-170 L44,-132 L88,-148 L82,-108 L118,-90 L92,-66 L104,-34 C80,-82 20,-92 -28,-86 '+sideburn,C.hair);
   } else if(C.style==='mohawk'){
     path(c,'M-70,-80 L-92,-150 L-45,-132 L-48,-190 L-8,-145 L14,-196 L30,-140 L70,-170 L60,-112 C30,-125 -20,-125 -70,-80Z',C.hair);
   } else {
@@ -659,6 +685,8 @@ function poseFor(f){
     const s=G.cut.t-cutLen(G.f[G.cut.who].char), sp=CHARS[G.f[G.cut.who].char].sp;
     if((sp==='heart'||sp==='virus')&&s>=0&&s<HIT_AT){ p.hr=[78,-222]; p.head=.2; p.phone=sp; p.hurt=sp==='heart'&&s>34; }
     if(sp==='manip'&&s>=40&&s<HIT_AT){ const jab=(s>=44&&s<49)||(s>=52&&s<57)||s>=HIT_AT-4; p.hr=jab?[16,-262]:[92,-225]; p.head=jab?-.35:0; p.hurt=jab; }
+    if(sp==='hair'&&s>18&&s<HIT_AT+6){ p.hurt=true; p.open=.7; p.head=-.3+Math.sin(s*.5)*.08; p.lean=-.12; p.hr=[34,-232]; p.hl=[20,-226]; p.fr=[48+Math.sin(s*.6)*22,-10]; }
+    if(sp==='annoy'&&s>8&&s<HIT_AT){ p.hurt=s>30; p.head=Math.sin(s*.45)*.3; p.hr=[30+Math.sin(s*.7)*40,-292]; p.hl=[-60,-250+Math.cos(s*.7)*30]; }
     if(sp==='mind'&&s>34&&s<HIT_AT){ p.hurt=true; p.head=Math.sin(s*.3)*.35; p.lean=Math.sin(s*.22)*.18; p.hr=[34,-285]; p.hl=[14,-270]; }
   }
   if(f.st==='special' && G && G.cut){
@@ -675,6 +703,8 @@ function poseFor(f){
     else if(sp==='knife'){ p.knife=true; const jab=s>=HIT_AT-3||[24,37,50].some(n=>s>=n-2&&s<n+6); p.hr=jab?[152,-205]:[44,-215]; p.lean=jab?.34:.05; p.fr=[66,-6]; }
     else if(sp==='heart'){ p.fierce=false; p.smile=true; }
     else if(sp==='mind'){ const b=Math.sin(s*.3)*18; p.fierce=false; p.smile=true; p.hr=[88,-268+b]; p.hl=[62,-262-b]; }
+    else if(sp==='hair'){ p.fierce=false; p.smile=true; p.lean=-.12; p.hr=[-20,-190]; p.hl=[-44,-150]; }
+    else if(sp==='annoy'){ const poke=(s%14)<7; p.fierce=false; p.smile=true; p.open=.4; p.hr=poke?[128,-228]:[56,-200]; p.hl=[-60,-230+Math.sin(s*.6)*40]; p.lean=poke?.2:0; }
     else if(sp==='virus'){ p.hr=s<30?[132,-222]:[50,-136]; p.lean=s<30?.15:0; }
   }
   return p;
@@ -730,12 +760,13 @@ function drawBody(c,ch,p){
   const chest=[hip[0]+Math.sin(p.lean)*sL, hip[1]-Math.cos(p.lean)*sL];
   const up=[Math.sin(p.lean),-Math.cos(p.lean)], rt=[-up[1],up[0]];
   const at=(u,r)=>[hip[0]+up[0]*u+rt[0]*r, hip[1]+up[1]*u+rt[1]*r];
-  const shW=(female?22:32)*big;
+  const fat=C.fat||1, shW=(female?22:32)*big*(1+(fat-1)*.5);
+  c.save();
   const arm=(far)=>{
     const sh=at(sL-10, far?-shW+6:shW-10), hand=[...(far?p.hl:p.hr)], el=ik(sh,hand,58,58,-1);
-    const sk=far?C.skinD:C.skin, a=(female?13:19)*big;
+    const sk=far?C.skinD:C.skin, a=(female?13:19)*big*(1+(fat-1)*.7);
     seg(c,sh,el,a,a*.72,sk,C.skinD); seg(c,el,hand,a*.75,a*.5,sk,C.skinD);
-    ell(c,sh[0],sh[1],a*1.04,a*1.04,far?C.topD:C.top);
+    const sr=a*(fat>1?.86:1.04); ell(c,sh[0],sh[1],sr,sr,far?C.topD:C.top);
     const wr=[lerp(el[0],hand[0],.72),lerp(el[1],hand[1],.72)];
     seg(c,wr,hand,a*.58,a*.56,'#f0ece4','#a9a49a');
     drawFist(c,hand,Math.atan2(hand[1]-el[1],hand[0]-el[0]),a/19,sk,C.skinD);
@@ -743,7 +774,7 @@ function drawBody(c,ch,p){
   const leg=(far)=>{
     const h=[hip[0]+(far?-12:12),hip[1]], foot=[...(far?p.fl:p.fr)], kn=ik(h,foot,74,74,1);
     const light=far?C.pantsD:C.pants;
-    seg(c,h,kn,female?22:23,female?13.5:16,light,C.pantsD); seg(c,kn,foot,female?14:17,female?8:11,light,C.pantsD);
+    const w=1+(fat-1)*.7; seg(c,h,kn,(female?22:23)*w,(female?13.5:16)*w,light,C.pantsD); seg(c,kn,foot,(female?14:17)*w,(female?8:11)*w,light,C.pantsD);
     const a=Math.atan2(foot[1]-kn[1],foot[0]-kn[0])-Math.PI/2;
     c.save(); c.translate(foot[0],foot[1]); c.rotate(a*.7);
     path(c,'M-13,-12 C-2,-16 10,-8 26,-4 C36,0 36,8 30,10 L-12,10 C-17,6 -17,-4 -13,-12Z',C.shoe);
@@ -756,13 +787,15 @@ function drawBody(c,ch,p){
   const pts=female
     ? [at(-6,24),at(34,13),at(72,29),at(sL,19),at(sL+6,-12),at(72,-19),at(36,-13),at(-4,-25)]
     : [at(-6,25),at(40,23),at(78,40),at(sL,33),at(sL+10,-24),at(72,-34),at(34,-23),at(-4,-26)];
+  if(fat>1){ const wide=pts.map((q,i)=>{ const k=(q[0]-hip[0])*rt[0]+(q[1]-hip[1])*rt[1]; const u=(q[0]-hip[0])*up[0]+(q[1]-hip[1])*up[1], m=(fat-1)*(u<55?1:female?.1:.4); return [q[0]+rt[0]*k*m, q[1]+rt[1]*k*m]; }); pts.splice(0,pts.length,...wide); }
   c.moveTo(...pts[0]);
   for(let i=1;i<=pts.length;i++){ const a=pts[i%pts.length], b=pts[(i+1)%pts.length]; c.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2); }
   c.fillStyle=g; c.fill();
+  if(fat>1){ const b=at(30,(female?16:52)*(fat-1)+2); ell(c,b[0],b[1],19*fat,34,g,p.lean); }          // tummy
   c.strokeStyle='rgba(0,0,0,.25)'; c.lineWidth=2;
   c.beginPath(); c.moveTo(...at(70,26)); c.quadraticCurveTo(...at(58,10),...at(66,-12)); c.stroke();
   c.beginPath(); c.moveTo(...at(30,6)); c.lineTo(...at(52,4)); c.stroke();
-  seg(c,at(3,-20),at(3,19),12,12,C.belt||(female?'#2e2a38':'#8a6a35'),C.belt||(female?'#15131b':'#4a3515'));  // waist
+  seg(c,at(3,-20*fat),at(3,19*fat),12,12,C.belt||(female?'#2e2a38':'#8a6a35'),C.belt||(female?'#15131b':'#4a3515'));  // waist
   if(!female&&!C.belt){ const b=at(3,8); c.fillStyle='#e3bd5a'; c.fillRect(b[0]-6,b[1]-6,12,12); }
   // head
   const neck=at(sL+30,4);
@@ -772,6 +805,7 @@ function drawBody(c,ch,p){
   arm(false);
   if(p.knife) drawKnife(c,p.hr[0],p.hr[1],-.12,1);
   if(p.phone) drawPhone(c,p.hr[0]+12,p.hr[1]-14,.16,p.phone==='virus'?'#ff2b3d':'#f4f0ff');
+  c.restore();
 }
 
 function drawFighter(f, alpha, dx){
@@ -834,6 +868,19 @@ function drawDiscs(){
       const a=i/6*Math.PI*2+s*.09, k=s<44?1:Math.max(0,(HIT_AT-s)/18);
       drawThought(o.x+Math.cos(a)*190*k, GROUND-230+Math.sin(a)*120*k, t, 24);
     });
+    return;
+  }
+  if(sp==='hair'){
+    if(s>=STRIKE) return;
+    const C=CHARS[f.char], grow=Math.min(1,s/24), fade=Math.min(1,(STRIKE-s)/12), mx=f.x+f.face*24, my=GROUND-232;
+    ctx.save(); ctx.globalAlpha=fade; ctx.lineCap='round'; ctx.strokeStyle=C.hair;
+    for(let i=0;i<14;i++){ const ex=lerp(mx,o.x+((i%5)-2)*16,grow), ey=lerp(my,GROUND-90-(i*53)%200,grow);
+      ctx.lineWidth=4+i%3*2; ctx.beginPath(); ctx.moveTo(mx,my+(i%4)*7); ctx.quadraticCurveTo((mx+ex)/2,(my+ey)/2+Math.sin(s*.3+i)*55,ex,ey); ctx.stroke(); }
+    if(s>18) for(let i=0;i<6;i++){ ctx.lineWidth=9; ctx.beginPath(); ctx.ellipse(o.x,GROUND-232+i*17+(i>2?(i-2)*24:0),40+(i>2?18:0)+Math.sin(s*.4+i)*4,11,Math.sin(i*2)*.15,0,7); ctx.stroke(); }
+    ctx.restore(); return;
+  }
+  if(sp==='annoy'){
+    if(s<HIT_AT) DISTURB.forEach((w,i)=>{ if(s<i*9) return; const a=i*1.3+s*.05; outlined(w,o.x+Math.cos(a)*150,GROUND-330+Math.sin(a)*75+(i%2)*30,30,'#fff08a'); });
     return;
   }
   if(sp==='manip'){
@@ -998,6 +1045,60 @@ function drawManipScene(){
   ctx.fillStyle='#000'; ctx.fillRect(-60,104,W+120,8); ctx.fillRect(-60,608,W+120,8);
   const left=cutLen(f.char)-c.t; if(left<12){ ctx.fillStyle=`rgba(255,255,255,${(12-left)/12})`; ctx.fillRect(-60,-400,W+120,H+800); }
 }
+const DISTURB=['ওই!','শোন না!','এই!','হি হি!','ও দাদা!','পোক পোক!'];
+function sceneStart(C,a,b){
+  ctx.fillStyle='#08050a'; ctx.fillRect(-60,-400,W+120,H+800);
+  ctx.save(); ctx.beginPath(); ctx.rect(0,110,W,500); ctx.clip();
+  const g=ctx.createRadialGradient(a,b,40,a,b,850); g.addColorStop(0,C.cg[1]); g.addColorStop(1,'#08050a');
+  ctx.fillStyle=g; ctx.fillRect(0,110,W,500);
+}
+function sceneEnd(C,f){
+  const c=G.cut; ctx.restore();
+  outlined(C.name,200,160,40,'#fff'); outlined(C.move,1060,160,34,C.cg[2]);
+  ctx.fillStyle='#000'; ctx.fillRect(-60,104,W+120,8); ctx.fillRect(-60,608,W+120,8);
+  const left=cutLen(f.char)-c.t; if(left<12){ ctx.fillStyle=`rgba(255,255,255,${(12-left)/12})`; ctx.fillRect(-60,-400,W+120,H+800); }
+}
+// মেলোচ্ছ: the hair grows and grows until it smothers the opponent
+function drawHairScene(){
+  const c=G.cut, f=G.f[c.who], C=CHARS[f.char], o=G.f[1-c.who], t=c.t-C.split;
+  const grow=Math.min(1,t/90), wrap=Math.max(0,Math.min(1,(t-70)/80)), vx=920+(t>80?Math.sin(t*.9)*7:0), vy=345;
+  sceneStart(C,330,340);
+  ctx.save(); ctx.translate(250,300); ctx.scale(1.15,1.15); drawHead(ctx,f.char,{smile:true,fierce:true}); ctx.restore();
+  ctx.save(); ctx.translate(vx,vy); ctx.scale(1.45,1.45); drawHead(ctx,o.char,{hurt:t>85,open:t>70?.9:0}); ctx.restore();
+  if(t>80) ell(ctx,vx+10,vy-10,135,165,`rgba(60,70,220,${.34*wrap})`);          // turning blue
+  ctx.lineCap='round';
+  for(let i=0;i<46;i++){
+    const sx=250+((i*37)%190)-80, sy=390+(i*23)%120;
+    const tx=vx+Math.cos(i*2.4)*(70+(i%5)*22), ty=vy+60+(i*61)%170;
+    const k=Math.max(0,Math.min(1,grow*1.3-(i%7)*.05)), ex=lerp(sx,tx,k), ey=lerp(sy,ty,k);
+    ctx.strokeStyle=i%4?C.hair:'#3d2516'; ctx.lineWidth=3+i%4*2;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.bezierCurveTo(sx+180,sy+Math.sin(t*.12+i)*110,ex-190,ey+Math.cos(t*.1+i)*110,ex,ey); ctx.stroke();
+  }
+  for(let i=0;i<Math.floor(wrap*8);i++){          // coils round the face and neck
+    ctx.strokeStyle=i%3?C.hair:'#3d2516'; ctx.lineWidth=13;
+    ctx.beginPath(); ctx.ellipse(vx+4,vy+[150,125,180,105,205,82,-108,230][i],105+(i%3)*14,24,Math.sin(i*1.9)*.2,0,7); ctx.stroke();
+  }
+  if(t>110) outlined("CAN'T BREATHE!",640,560,58*Math.min(1,(t-110)/8),'#f0c890');
+  sceneEnd(C,f);
+}
+// কাঁচাপিন্ডী: keeps poking and shouting until the opponent can't take it
+function drawAnnoyScene(){
+  const c=G.cut, f=G.f[c.who], C=CHARS[f.char], o=G.f[1-c.who], t=c.t-C.split;
+  const rage=Math.max(0,Math.min(1,(t-40)/130)), vx=640+Math.sin(t*1.1)*rage*14, vy=330;
+  sceneStart(C,640,340);
+  ctx.save(); ctx.translate(vx,vy); ctx.rotate(Math.sin(t*.17)*.14*rage); ctx.scale(1.45,1.45); drawHead(ctx,o.char,{hurt:t>95,open:t>150?1:rage*.5,fierce:t<=95}); ctx.restore();
+  ell(ctx,vx+8,vy-10,125,160,`rgba(230,40,30,${.3*rage})`);
+  const n=Math.floor(t/36), side=n%2?1:-1, hop=Math.abs(Math.sin(t*.26))*46;
+  ctx.save(); ctx.translate(640+side*360,600-hop); ctx.scale(-side*1.25,1.25);
+  const poke=(t%14)<7;
+  drawBody(ctx,f.char,{hip:[0,-140],lean:poke?.3:0,fr:[50,-10],fl:[-46,-6-hop*.3],hr:poke?[152,-236]:[70,-200],hl:[-70,-240+Math.sin(t*.5)*50],head:Math.sin(t*.3)*.25,open:.6,smile:true});
+  ctx.restore();
+  if(poke){ const px=vx+side*150, py=322; ctx.strokeStyle='#fff'; ctx.lineWidth=5; for(let i=0;i<6;i++){ const a=i*1.05; ctx.beginPath(); ctx.moveTo(px+Math.cos(a)*14,py+Math.sin(a)*14); ctx.lineTo(px+Math.cos(a)*40,py+Math.sin(a)*40); ctx.stroke(); } }
+  DISTURB.forEach((w,i)=>{ if(t<i*22) return; const x=[270,1010,230,1040,420,870][i], y=[250,265,370,390,540,535][i]; outlined(w,x+Math.sin(t*.4+i*2)*9,y+Math.cos(t*.5+i)*9,44,i%2?'#fff':'#fff08a'); });
+  if(rage>.3) for(const [dx,dy] of [[-118,-135],[122,-105]]){ ctx.strokeStyle='#ff2a1a'; ctx.lineWidth=8; const x=vx+dx, y=vy+dy, r=18+Math.sin(t*.6)*4;
+    for(let i=0;i<4;i++){ ctx.save(); ctx.translate(x,y); ctx.rotate(i*Math.PI/2); ctx.beginPath(); ctx.moveTo(6,r); ctx.quadraticCurveTo(6,6,r,6); ctx.stroke(); ctx.restore(); } }
+  sceneEnd(C,f);
+}
 function drawPhoneScene(){
   const c=G.cut, f=G.f[c.who], C=CHARS[f.char], o=G.f[1-c.who], heart=C.sp==='heart', t=c.t-C.split;
   ctx.fillStyle='#07040f'; ctx.fillRect(-60,-400,W+120,H+800);
@@ -1042,7 +1143,7 @@ function drawPhoneScene(){
   const left=cutLen(f.char)-c.t; if(left<12){ ctx.fillStyle=`rgba(255,255,255,${(12-left)/12})`; ctx.fillRect(-60,-400,W+120,H+800); }
 }
 function drawCutscene(){
-  const sc=CHARS[G.f[G.cut.who].char]; if(sc.split&&G.cut.t>=sc.split) return sc.sp==='manip'?drawManipScene():sc.sp==='mind'?drawMindScene():drawPhoneScene();
+  const sc=CHARS[G.f[G.cut.who].char]; if(sc.split&&G.cut.t>=sc.split) return sc.sp==='hair'?drawHairScene():sc.sp==='annoy'?drawAnnoyScene():sc.sp==='manip'?drawManipScene():sc.sp==='mind'?drawMindScene():drawPhoneScene();
   const c=G.cut, f=G.f[c.who], C=CHARS[f.char], t=c.t, sp=C.sp, len=cutLen(f.char), [dark,bright,ink]=C.cg;
   const inK=Math.min(1,t/16), ease=1-Math.pow(1-inK,3);
   ctx.fillStyle=`rgba(4,2,10,${.9*ease})`; ctx.fillRect(-60,-400,W+120,H+800);
@@ -1070,7 +1171,7 @@ function drawCutscene(){
     let open=0;
     if(sp==='bite') open=t<55?0:t<100?Math.min(1,(t-55)/20):t<112?0:t<125?1:0;
     else if(sp==='power') open=t>60?Math.min(1,(t-60)/20):0;
-    else if(C.line) open=t>18&&t<(C.split?C.split-12:Math.min(len-50,330))?(Math.floor(t/8)%2?.35:0):0;
+    else if(C.line) open=t>6&&t<(C.split?C.split-12:C.clip?C.clip*60:Math.min(len-50,330))?(Math.floor(t/8)%2?.35:0):0;
     drawHead(ctx,f.char,{open,fierce:true,smile:sp==='bite'&&t<55,glow:t>50&&(sp==='rush'||sp==='fox'),flow:sp==='rush'?1+Math.sin(t*.3)*.4:0});
     if(sp==='bite'&&t>25&&t<60){ const k=Math.sin((t-25)/35*Math.PI)*16; ctx.strokeStyle='#fff'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(48,78-k); ctx.lineTo(48,78+k); ctx.moveTo(48-k,78); ctx.lineTo(48+k,78); ctx.stroke(); }
   }
@@ -1083,7 +1184,7 @@ function drawCutscene(){
   outlined(C.name.toUpperCase(),tx,250-up,54,'#fff');
   const words=C.move.split(' ');
   [0,1].forEach(i=>{ ctx.font='900 italic 90px system-ui,sans-serif'; const size=Math.min(i?96:82,90*560/ctx.measureText(words[i]).width); outlined(words[i],tx+(i?20:-20),(i?418:335)-up,size,ink); });
-  if(C.line&&t>18) drawSubtitle(C);
+  if(C.line&&t>6) drawSubtitle(C);
   if(t>len-12&&!C.split){ ctx.fillStyle=`rgba(255,255,255,${(t-len+12)/12})`; ctx.fillRect(-60,-400,W+120,H+800); }
 }
 
